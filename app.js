@@ -56,9 +56,7 @@ function throttle(functionCall, delay) {
 // Prevent old async responses from overwriting latest input
 let latestRequestId = 0;
 
-async function checkUrlExistence(url) {
-
-    const currentRequestId = ++latestRequestId;
+async function checkUrlExistence(url, currentRequestId) {
 
     try {
         const serverResponse = await mockServerUrlExistenceCheck(url);
@@ -84,20 +82,17 @@ async function checkUrlExistence(url) {
     }
 }
 
-const throttledCheckUrlExistence = throttle((url) => {
-
-    checkUrlExistence(url);
-
+const throttledCheckUrlExistence = throttle((url, currentRequestId) => {
+    checkUrlExistence(url, currentRequestId);
 }, 700);
 
 
 urlTextElement.addEventListener('input', ()=> {
     const urlTextValue = urlTextElement.value;
-
     const trimmedUrlText = urlTextValue.trim();
+    const currentRequestId = ++latestRequestId; //currentRequestId increments for every input change.
 
     if(trimmedUrlText.length === 0) {
-        ++latestRequestId; // increment if input is empty after already entered valid URL.
         urlValidationResultElement.textContent = '';
         urlExistenceResultElement.textContent = '';
         return;
@@ -108,7 +103,6 @@ urlTextElement.addEventListener('input', ()=> {
     try {
         parseUrlText = new URL(trimmedUrlText);
     } catch (error) {
-        ++latestRequestId;
         urlValidationResultElement.textContent = 'URL provided is not valid';
         urlExistenceResultElement.textContent = '';
         return;
@@ -119,8 +113,7 @@ urlTextElement.addEventListener('input', ()=> {
     
     const parsedUrlString = parseUrlText.toString();
 
-    throttledCheckUrlExistence(parsedUrlString);
-
+    throttledCheckUrlExistence(parsedUrlString, currentRequestId);
 });
 
 
